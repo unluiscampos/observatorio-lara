@@ -1,6 +1,10 @@
 # Observatorio Lara
 Aplicación Android nativa con dashboard climático y cambiario de Barquisimeto, Venezuela.
 
+## V2.2
+- Descarga automática activada por defecto y auto-instalación mediante PackageInstaller en Android 12+ cuando está autorizada; mantiene confirmación como alternativa si Android la requiere.
+- Sincronización horaria persistente (también sin widgets), trabajo pendiente con requisito de red y reintentos tras fallos; recuperación al reconectar también en la pantalla abierta.
+
 ## V2.1
 - Icono corporativo renovado; clima principal y cuadrícula adaptable de cuatro tarjetas (USD BCV, EUR BCV, USDT P2P, brecha). Los detalles se despliegan al tocar cada tarjeta; pronóstico debajo.
 
@@ -8,7 +12,7 @@ Aplicación Android nativa con dashboard climático y cambiario de Barquisimeto,
 - Identidad corporativa, pronóstico de 7 días (Supabase / Open-Meteo), 2 widgets de Android.
 - Comparación anual interactiva; exportación real XLSX mensual y anual mediante el selector de archivos de Android.
 - Alertas configurables por tasa y porcentaje. Consultas en segundo plano sujetas a restricciones de Android.
-- Actualizador de GitHub Releases: consulta el último tag semántico, descarga el APK público, valida tamaño/hash cuando está disponible, paquete, incremento de versionCode y certificado idéntico. La instalación siempre requiere confirmación del usuario en Android.
+- Actualizador de GitHub Releases: consulta el último tag semántico, descarga el APK público, valida tamaño/hash cuando está disponible, paquete, incremento de versionCode y certificado idéntico. En v2.0 la instalación requiere confirmación del usuario.
 
 ## Compilación
 SDK Android 35 / Build Tools 35.0.0, ECJ 3.38.0, JDK 17+, zip y la clave privada original.
@@ -20,7 +24,7 @@ Repositorio previsto: https://github.com/unluiscampos/observatorio-lara . Debe s
 2. Compila y firma con la clave original.
 3. Commit de dist/Observatorio_Lara_vX.Y.apk y dist/version.txt en main. El workflow publica el APK firmado, con el tag vX.Y; no recompila ni expone claves.
 4. Si GitHub Actions no está habilitado, crea la release manualmente y adjunta exactamente el APK firmado.
-Android solicita autorización de instalación desde este origen. No hay instalación silenciosa sin privilegios especiales. La búsqueda se ejecuta al abrir la app; la descarga automática opcional también programa comprobaciones de fondo.
+Android solicita autorización de instalación desde este origen. En v2.2 se solicita instalación sin interacción mediante la API oficial, sujeta al permiso de origen y condiciones de Android; puede requerir confirmación. La búsqueda se ejecuta al abrir la app; la descarga automática opcional también programa comprobaciones de fondo.
 
 ## Supabase
 El proyecto conectado tiene tareas Cron activas y tablas de observaciones/pronóstico. La clave del cliente embebida es publishable, de solo lectura bajo RLS. La función Edge del repositorio requiere configurar OBSERVATORIO_CRON_KEY como secreto de Edge Function y el mismo token en Vault para Cron, **jamás** en Git. No sustituir la función activa sin configurar ese secreto. Las migraciones sirven para restauración en un proyecto nuevo; en el proyecto actual ya fueron aplicadas.
