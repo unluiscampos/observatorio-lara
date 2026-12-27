@@ -1,6 +1,9 @@
 # Observatorio Lara
 Aplicación Android nativa con dashboard climático y cambiario de Barquisimeto, Venezuela.
 
+## V2.6
+- Corrige los botones Activar/Inactivar mediante confirmación dentro de la pantalla, sin depender de diálogos JavaScript del WebView. Actualiza el estado confirmado por Supabase y evita solicitudes simultáneas.
+
 ## V2.5
 - Calendario completo del mercado BCV/EUR con fecha valor oficial y registros de referencia separados para fines de semana y feriados (política del siguiente día hábil publicado; si no se conoce, última oficial). Conserva cotizaciones oficiales y referencias identificadas en historial/Excel.
 - Binance diario usa cierres históricos verificados o última observación horaria real (referencia parcial durante el día), nunca reconstruye horas faltantes. Cron BCV desde 17:00 Caracas todos los días; comprobaciones posteriores.
