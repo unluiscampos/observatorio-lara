@@ -3,7 +3,7 @@ Aplicación Android nativa con dashboard climático y cambiario de Barquisimeto,
 
 ## V2.5
 - Calendario completo del mercado BCV/EUR con fecha valor oficial y registros de referencia separados para fines de semana y feriados (política del siguiente día hábil publicado; si no se conoce, última oficial). Conserva cotizaciones oficiales y referencias identificadas en historial/Excel.
-- Binance diario usa cierres históricos verificados o última observación horaria real (referencia parcial durante el día), nunca reconstruye horas faltantes. Cron BCV desde 16:00 Caracas todos los días; comprobaciones posteriores.
+- Binance diario usa cierres históricos verificados o última observación horaria real (referencia parcial durante el día), nunca reconstruye horas faltantes. Cron BCV desde 17:00 Caracas todos los días; comprobaciones posteriores.
 
 ## V2.4
 - Acceso a Ajustes mediante Supabase Auth (usuario y contraseña); sesión cifrada en Android Keystore con límite absoluto de 24 horas desde la sesión Auth, verificación al reconectar y periódica en primer plano; al inactivar usuarios se revocan sus sesiones y se bloquea su autenticación. La función observatorio-accounts valida el JWT y app_metadata en el servidor. Únicamente admin puede crear/listar usuarios; el rol se asigna exclusivamente en el servidor. Las claves administrativas nunca se incluyen en el APK ni en Git.
