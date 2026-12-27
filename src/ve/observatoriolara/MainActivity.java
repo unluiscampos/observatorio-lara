@@ -1,0 +1,82 @@
+package ve.observatoriolara.app;
+import android.app.Activity;
+import android.app.job.*;
+import android.content.*;
+import android.os.Build;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import org.json.JSONArray;
+import android.os.Bundle;
+import android.webkit.*;
+import android.graphics.Color;
+import android.view.Window;
+import org.json.JSONObject;
+import java.net.*;
+import javax.net.ssl.HttpsURLConnection;
+import java.io.*;
+import java.util.concurrent.*;
+public class MainActivity extends Activity {
+  private WebView web;
+  private JSONArray exportRows;
+  private JSONObject releaseMeta;
+  private boolean updating=false;
+  private boolean checking=false;
+  private final ExecutorService worker=Executors.newFixedThreadPool(3);
+  static final String BASE="https://xuozklckfbrprsluvktm.supabase.co/rest/v1/";
+  static final String KEY="sb_publishable_6rYnBqMh6VmgSSKJB9FRKg_UzsgD35H";
+  @Override public void onCreate(Bundle state){
+    super.onCreate(state);
+    getWindow().setStatusBarColor(Color.rgb(8,22,33)); getWindow().setNavigationBarColor(Color.rgb(8,22,33));
+    web=new WebView(this);web.setBackgroundColor(Color.rgb(8,22,33));setContentView(web);
+    WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    web.setWebViewClient(new WebViewClient(){
+      @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !r.getUrl().toString().startsWith("file:///android_asset/");}
+      @Override public boolean shouldOverrideUrlLoading(WebView v,String u){return !u.startsWith("file:///android_asset/");}
+    });
+    web.addJavascriptInterface(new Api(),"Lara");web.loadUrl("file:///android_asset/index.html");
+  }
+  private void scheduleAlerts(boolean enabled){
+    JobScheduler js=(JobScheduler)getSystemService(JOB_SCHEDULER_SERVICE);
+    if(enabled){JobInfo job=new JobInfo.Builder(411,new ComponentName(this,AlertJob.class)).setPeriodic(3600000L).setPersisted(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build();js.schedule(job);}
+    else js.cancel(411);
+    getSharedPreferences("alerts",MODE_PRIVATE).edit().putBoolean("enabled",enabled).apply();
+    if(web!=null)web.evaluateJavascript("window.alertState && window.alertState("+enabled+")",null);
+  }
+  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==410)scheduleAlerts(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED);}
+  private void callJS(String method,String value){runOnUiThread(()->{if(web!=null)web.evaluateJavascript("window."+method+" && window."+method+"("+JSONObject.quote(value)+")",null);});}
+  private void checkUpdate(boolean manual){if(checking||updating)return;checking=true;worker.submit(()->{try{releaseMeta=Updater.check(this);callJS("updateResult",releaseMeta.toString());if(releaseMeta.optBoolean("available")&&getSharedPreferences("updates",0).getBoolean("auto",false)){File f=new File(new File(getCacheDir(),"updates"),"observatorio-update.apk");try{Updater.verify(this,f);callJS("updateReady","APK verificado. Confirma la instalación en Android.");}catch(Exception ignored){downloadUpdate();}}}catch(Exception e){if(manual)callJS("updateMessage","No fue posible consultar GitHub: "+e.getMessage());}finally{checking=false;}});}
+  private void downloadUpdate(){if(updating)return;if(releaseMeta==null||!releaseMeta.optBoolean("available")){callJS("updateMessage","No hay una nueva versión disponible");return;}updating=true;callJS("updateMessage","Descargando y verificando firma…");worker.submit(()->{try{Updater.download(this,releaseMeta);callJS("updateReady","APK verificado. Confirma la instalación en Android.");}catch(Exception e){callJS("updateMessage","Actualización no instalada: "+e.getMessage());}finally{updating=false;}});}
+  private void installUpdate(){try{if(!Updater.install(this))callJS("updateReady","Permite instalar aplicaciones desde este origen, vuelve y toca Instalar.");}catch(Exception e){callJS("updateMessage",String.valueOf(e.getMessage()));}}
+  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request!=430||result!=RESULT_OK||data==null||data.getData()==null||exportRows==null)return;final JSONArray rows=exportRows;exportRows=null;final Uri u=data.getData();worker.submit(()->{try(OutputStream out=getContentResolver().openOutputStream(u)){if(out==null)throw new IOException("No se pudo abrir el archivo");Xlsx.write(out,rows);callJS("exportMessage","Excel guardado correctamente ("+rows.length()+" registros).");}catch(Exception e){callJS("exportMessage","No se pudo exportar: "+e.getMessage());}});}
+  public class Api {
+    @JavascriptInterface public void checkUpdate(boolean manual){runOnUiThread(()->MainActivity.this.checkUpdate(manual));}
+    @JavascriptInterface public void downloadUpdate(){runOnUiThread(()->MainActivity.this.downloadUpdate());}
+    @JavascriptInterface public void installUpdate(){runOnUiThread(()->MainActivity.this.installUpdate());}
+    @JavascriptInterface public boolean automaticUpdates(){return getSharedPreferences("updates",0).getBoolean("auto",false);}
+    @JavascriptInterface public void automaticUpdates(boolean on){getSharedPreferences("updates",0).edit().putBoolean("auto",on).apply();runOnUiThread(()->{UpdateJob.schedule(MainActivity.this,on);if(on&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},441);});}
+    @JavascriptInterface public String alertConfig(){SharedPreferences p=getSharedPreferences("alerts",0);try{return new JSONObject().put("bcv",p.getBoolean("bcv_enabled",true)).put("euro",p.getBoolean("euro_enabled",true)).put("binance",p.getBoolean("binance_enabled",true)).put("bcvPct",p.getFloat("bcv_pct",1)).put("euroPct",p.getFloat("euro_pct",1)).put("binancePct",p.getFloat("binance_pct",1)).toString();}catch(Exception e){return "{}";}}
+    @JavascriptInterface public void saveAlertConfig(String json){try{JSONObject j=new JSONObject(json);SharedPreferences.Editor e=getSharedPreferences("alerts",0).edit();for(String m:new String[]{"bcv","euro","binance"}){e.putBoolean(m+"_enabled",j.optBoolean(m,true));float p=(float)j.optDouble(m+"Pct",1);e.putFloat(m+"_pct",Math.max(.1f,Math.min(100,p)));}e.apply();callJS("alertConfigSaved","Preferencias guardadas");}catch(Exception e){callJS("alertConfigSaved","Configuración inválida");}}
+    @JavascriptInterface public void exportXlsx(String json,String name){worker.submit(()->{try{JSONArray a=new JSONArray(json);if(a.length()==0||a.length()>30000)throw new IOException("Cantidad de registros inválida");exportRows=a;runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");i.putExtra(Intent.EXTRA_TITLE,name.replaceAll("[^A-Za-z0-9_.-]","_")+".xlsx");startActivityForResult(i,430);});}catch(Exception e){callJS("exportMessage",e.getMessage());}});}
+    @JavascriptInterface public boolean alertsEnabled(){return getSharedPreferences("alerts",MODE_PRIVATE).getBoolean("enabled",false);}
+    @JavascriptInterface public void alerts(final boolean on){runOnUiThread(new Runnable(){public void run(){if(on&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},410);}else scheduleAlerts(on);}});}
+
+    @JavascriptInterface public void request(final String id,final String path){
+      worker.submit(new Runnable(){public void run(){
+        String data="",err="";
+        try{
+          if(!path.matches("^(latest_observations|monthly_observations|feed_status|observations|forecast_daily)\\?[A-Za-z0-9%&=,._~:+()*!-]{1,1600}$"))throw new IOException("Consulta inválida");
+          HttpsURLConnection c=(HttpsURLConnection)new URL(BASE+path).openConnection();
+          c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("apikey",KEY);c.setRequestProperty("Accept","application/json");c.setInstanceFollowRedirects(false);
+          int code=c.getResponseCode(); if(code!=200&&code!=206)throw new IOException("Servidor HTTP "+code);
+          InputStream is=c.getInputStream(); ByteArrayOutputStream os=new ByteArrayOutputStream(); byte[] b=new byte[8192];int n;
+          while((n=is.read(b))!=-1){os.write(b,0,n);if(os.size()>3000000)throw new IOException("Respuesta muy grande");}is.close();c.disconnect();data=os.toString("UTF-8");if(path.startsWith("latest_observations?"))WidgetJob.updateFromApp(MainActivity.this,data);
+        }catch(Exception ex){err=ex.getMessage()==null?"Error de conexión":ex.getMessage();}
+        final String js="window.receive("+JSONObject.quote(id)+","+JSONObject.quote(data)+","+JSONObject.quote(err)+")";
+        runOnUiThread(new Runnable(){public void run(){if(web!=null)web.evaluateJavascript(js,null);}});
+      }});
+    }
+  }
+  @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.onResume && window.onResume()",null);WidgetJob.schedule(this,false);UpdateJob.schedule(this,getSharedPreferences("updates",0).getBoolean("auto",false));}
+  @Override protected void onDestroy(){worker.shutdownNow(); if(web!=null){web.destroy();web=null;}super.onDestroy();}
+}

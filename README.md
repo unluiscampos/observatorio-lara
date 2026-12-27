@@ -1,1 +1,25 @@
-# observatorio-lara
+# Observatorio Lara
+Aplicación Android nativa con dashboard climático y cambiario de Barquisimeto, Venezuela.
+
+## V2.0
+- Identidad corporativa, pronóstico de 7 días (Supabase / Open-Meteo), 2 widgets de Android.
+- Comparación anual interactiva; exportación real XLSX mensual y anual mediante el selector de archivos de Android.
+- Alertas configurables por tasa y porcentaje. Consultas en segundo plano sujetas a restricciones de Android.
+- Actualizador de GitHub Releases: consulta el último tag semántico, descarga el APK público, valida tamaño/hash cuando está disponible, paquete, incremento de versionCode y certificado idéntico. La instalación siempre requiere confirmación del usuario en Android.
+
+## Compilación
+SDK Android 35 / Build Tools 35.0.0, ECJ 3.38.0, JDK 17+, zip y la clave privada original.
+Define ANDROID_HOME, ECJ_JAR, LARA_KEYSTORE, LARA_STOREPASS y LARA_KEYPASS en un entorno privado; ejecuta ./build.sh. Nunca publiques la clave de firma o contraseña. El APK de este proyecto continúa usando el mismo identificador y certificado de V1.0.
+
+## Releases
+Repositorio previsto: https://github.com/unluiscampos/observatorio-lara . Debe ser público para que el actualizador lea releases sin autenticación.
+1. Incrementa versionCode y versionName en AndroidManifest.xml.
+2. Compila y firma con la clave original.
+3. Commit de dist/Observatorio_Lara_vX.Y.apk y dist/version.txt en main. El workflow publica el APK firmado, con el tag vX.Y; no recompila ni expone claves.
+4. Si GitHub Actions no está habilitado, crea la release manualmente y adjunta exactamente el APK firmado.
+Android solicita autorización de instalación desde este origen. No hay instalación silenciosa sin privilegios especiales. La búsqueda se ejecuta al abrir la app; la descarga automática opcional también programa comprobaciones de fondo.
+
+## Supabase
+El proyecto conectado tiene tareas Cron activas y tablas de observaciones/pronóstico. La clave del cliente embebida es publishable, de solo lectura bajo RLS. La función Edge del repositorio requiere configurar OBSERVATORIO_CRON_KEY como secreto de Edge Function y el mismo token en Vault para Cron, **jamás** en Git. No sustituir la función activa sin configurar ese secreto. Las migraciones sirven para restauración en un proyecto nuevo; en el proyecto actual ya fueron aplicadas.
+
+Fuentes: Monitor Dólar Venezuela (tasas BCV/euro y Binance P2P referenciales; histórico de Binance disponible desde septiembre 2026); Open-Meteo (clima y pronóstico). Las estadísticas muestran variación cambiaria, no inflación oficial. Cotizaciones y pronósticos son informativos.

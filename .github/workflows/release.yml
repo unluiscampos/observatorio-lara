@@ -1,0 +1,27 @@
+name: Publicar APK firmado
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['dist/version.txt', 'dist/*.apk', '.github/workflows/release.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar nueva release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=$(tr -d '\r\n' < dist/version.txt)
+          case "$tag" in v[0-9]*.[0-9]*) ;; *) exit 1;; esac
+          apk="dist/Observatorio_Lara_${tag}.apk"
+          test -s "$apk"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release existente: no se sobrescribe"
+          else
+            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "Observatorio Lara $tag" --generate-notes --latest
+          fi
