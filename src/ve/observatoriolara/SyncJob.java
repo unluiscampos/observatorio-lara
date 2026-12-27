@@ -23,11 +23,9 @@ public class SyncJob extends JobService {
   boolean ok=false;
   try{
    JSONArray a=new JSONArray(get("latest_observations?select=*&limit=4")),b=new JSONArray(get("feed_status?select=*&limit=4")),m=new JSONArray(get("monthly_observations?select=*&month=gte.2025-01&order=month.desc&limit=1000"));
-   SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setTimeZone(TimeZone.getTimeZone("America/Caracas"));
-   JSONArray forecast=new JSONArray(get("forecast_daily?select=*&forecast_date=gte."+f.format(new Date())+"&order=forecast_date.asc&limit=7"));
    JSONObject latest=new JSONObject(),statuses=new JSONObject();for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);latest.put(x.getString("metric"),x);}for(int i=0;i<b.length();i++){JSONObject x=b.getJSONObject(i);statuses.put(x.getString("metric"),x);}
    if(stopped)return;
-   JSONObject snap=new JSONObject().put("latest",latest).put("statuses",statuses).put("monthly",m).put("forecastRows",forecast).put("at",iso());
+   JSONObject snap=new JSONObject().put("latest",latest).put("statuses",statuses).put("monthly",m).put("at",iso());
    getSharedPreferences("sync",0).edit().putString("snapshot",snap.toString()).putLong("last",System.currentTimeMillis()).apply();
    WidgetJob.updateFromApp(this,a.toString());ok=true;
   }catch(Exception ignored){}finally{if(!stopped){final boolean success=ok;new android.os.Handler(getMainLooper()).post(()->{if(success)enqueue(this,p.getJobId()==ID?ID+1:ID,false);jobFinished(p,!success);});}}
