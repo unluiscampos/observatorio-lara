@@ -32,6 +32,16 @@ Aplicación Android nativa con dashboard climático y cambiario de Barquisimeto,
 SDK Android 35 / Build Tools 35.0.0, ECJ 3.38.0, JDK 17+, zip y la clave privada original.
 Define ANDROID_HOME, ECJ_JAR, LARA_KEYSTORE, LARA_STOREPASS y LARA_KEYPASS en un entorno privado; ejecuta ./build.sh. Nunca publiques la clave de firma o contraseña. El APK de este proyecto continúa usando el mismo identificador y certificado de V1.0.
 
+## Compilación automática (GitHub Actions)
+La automatización `build-release.yml` prepara Android SDK 35, ECJ y JDK 17; ejecuta las pruebas y comprueba que la versión y el certificado de firma coincidan con la línea original antes de publicar un APK. Solo se ejecuta en `main` y no reemplaza releases existentes.
+
+Configura estos secretos de Actions en los ajustes del repositorio, nunca en el código:
+- `LARA_KEYSTORE_BASE64`: almacén de firma original codificado en base64.
+- `LARA_STOREPASS`: contraseña del almacén original.
+- `LARA_KEYPASS`: contraseña de la clave del alias `lara`.
+
+El certificado esperado se ha fijado a partir del APK v2.5. Si los secretos no existen o la firma difiere, el flujo se detiene sin publicar. Después de configurarlos, inicia manualmente el workflow desde Actions para la versión pendiente o incrementa versionName y versionCode y actualiza la interfaz en una nueva revisión de main. La tarea anterior de publicación de APK precompilado queda disponible como alternativa; no iniciar ambos flujos a la vez.
+
 ## Releases
 Repositorio previsto: https://github.com/unluiscampos/observatorio-lara . Debe ser público para que el actualizador lea releases sin autenticación.
 1. Incrementa versionCode y versionName en AndroidManifest.xml.
