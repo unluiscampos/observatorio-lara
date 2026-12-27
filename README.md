@@ -1,6 +1,9 @@
 # Observatorio Lara
 Aplicación Android nativa con dashboard climático y cambiario de Barquisimeto, Venezuela.
 
+## V2.4
+- Acceso a Ajustes mediante Supabase Auth (usuario y contraseña); sesión cifrada en Android Keystore con límite absoluto de 24 horas desde la sesión Auth, verificación al reconectar y periódica en primer plano; al inactivar usuarios se revocan sus sesiones y se bloquea su autenticación. La función observatorio-accounts valida el JWT y app_metadata en el servidor. Únicamente admin puede crear/listar usuarios; el rol se asigna exclusivamente en el servidor. Las claves administrativas nunca se incluyen en el APK ni en Git.
+
 ## V2.3
 - Inicio simplificado: conserva el clima actual y cuatro indicadores; retira el pronóstico visible.
 - Ajustes compactos: conserva alertas y versión instalada, sin bloques informativos ni controles manuales de actualización salvo autorización necesaria. Sincronización, registros, widgets e instalación automática se mantienen.
