@@ -1,6 +1,9 @@
 # Observatorio Lara
 Aplicación Android nativa con dashboard climático y cambiario de Barquisimeto, Venezuela.
 
+## V2.1
+- Icono corporativo renovado; clima principal y cuadrícula adaptable de cuatro tarjetas (USD BCV, EUR BCV, USDT P2P, brecha). Los detalles se despliegan al tocar cada tarjeta; pronóstico debajo.
+
 ## V2.0
 - Identidad corporativa, pronóstico de 7 días (Supabase / Open-Meteo), 2 widgets de Android.
 - Comparación anual interactiva; exportación real XLSX mensual y anual mediante el selector de archivos de Android.
